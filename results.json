@@ -1,0 +1,53 @@
+{
+  "data": "synthetic support tickets (1200 train / 400 test, 4 categories) and a 12-article synthetic knowledge base",
+  "vocabulary_size": 128,
+  "component_metrics": {
+    "classification_accuracy": 1.0,
+    "per_category_accuracy": {
+      "billing": 1.0,
+      "technical": 1.0,
+      "account": 1.0,
+      "shipping": 1.0
+    },
+    "kb_retrieval_top1_category_match": 0.97,
+    "summary_rouge1_f1_vs_ticket": 0.9068
+  },
+  "drift_check_shifted_stream": {
+    "category_mix_psi": 0.7253,
+    "level": "alert"
+  },
+  "drift_check_clean_stream": {
+    "category_mix_psi": 0.0119,
+    "level": "stable"
+  },
+  "example_ticket_output": {
+    "ticket": "I was charged twice for my subscription this month. My invoice shows a duplicate payment. This is urgent for our team.",
+    "predicted_category": "billing",
+    "confidence": 0.9969,
+    "summary": "I was charged twice for my subscription this month. My invoice shows a duplicate payment.",
+    "suggested_articles": [
+      {
+        "id": "KB-B1",
+        "title": "Duplicate charges and refunds",
+        "category": "billing",
+        "score": 0.578,
+        "citation": "[KB-B1] Duplicate charges and refunds"
+      },
+      {
+        "id": "KB-B3",
+        "title": "Cancelling and final bills",
+        "category": "billing",
+        "score": 0.0684,
+        "citation": "[KB-B3] Cancelling and final bills"
+      },
+      {
+        "id": "KB-B2",
+        "title": "Invoices and billing amounts",
+        "category": "billing",
+        "score": 0.0633,
+        "citation": "[KB-B2] Invoices and billing amounts"
+      }
+    ],
+    "draft_reply": "Thanks for contacting us about your billing issue. This guide may help: [KB-B1] Duplicate charges and refunds. A support specialist will follow up if it does not resolve it."
+  }
+}
