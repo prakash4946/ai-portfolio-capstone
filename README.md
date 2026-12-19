@@ -23,8 +23,8 @@ system is inspectable.
 
 ## Components
 
-- `src/data.py` — templated ticket generator (with slot values and
-  filler) and the knowledge base; category weights can skew the stream
+- `src/data.py` — templated ticket generator (slot values, filler,
+  second-issue mentions, word dropout) and the knowledge base; category weights can skew the stream
   to simulate drift.
 - `src/text.py` — TF-IDF vectorizer (sublinear TF, smoothed IDF,
   stopword removal) and softmax classifier with manual Adam.
@@ -51,12 +51,12 @@ Held-out test set: 400 synthetic tickets; vocabulary
 
 | Component | Metric | Value |
 |---|---|---|
-| Classification | Accuracy | 1.0 |
-| Classification | Per-category accuracy | {'billing': 1.0, 'technical': 1.0, 'account': 1.0, 'shipping': 1.0} |
-| KB retrieval | Top-1 article category match | 0.97 |
-| Summary | ROUGE-1 F1 vs full ticket | 0.9068 |
-| Drift check | Shifted stream (65% technical) | PSI 0.7253 → alert |
-| Drift check | Clean stream | PSI 0.0119 → stable |
+| Classification | Accuracy | 0.975 |
+| Classification | Per-category accuracy | {'billing': 0.9327, 'technical': 0.9894, 'account': 1.0, 'shipping': 0.9815} |
+| KB retrieval | Top-1 article category match | 0.925 |
+| Summary | ROUGE-1 F1 vs full ticket | 0.8898 |
+| Drift check | Shifted stream (65% technical) | PSI 0.6547 → alert |
+| Drift check | Clean stream | PSI 0.0123 → stable |
 
 The drift check is the production-safety piece: after a bad release, the
 incoming ticket mix shifts toward technical issues and the PSI alert

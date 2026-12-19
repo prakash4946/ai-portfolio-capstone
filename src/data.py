@@ -3,7 +3,8 @@
 
 Four ticket categories (billing, technical, account, shipping). Each
 ticket is 2-4 sentences assembled from category-specific templates with
-slot values (order ids, amounts, error codes) plus generic filler, so
+slot values (order ids, amounts, error codes) plus generic filler,
+occasional second-issue mentions and word dropout, so
 classification/retrieval must use content words, not memorised strings.
 The knowledge base has 3 articles per category. All data are simulated;
 no real customer ticket is used.
@@ -109,6 +110,16 @@ def make_tickets(n: int = 1600, seed: int = 41,
                 sentences.append(_fill(templates[int(rng.integers(len(templates)))], rng))
             else:
                 sentences.append(FILLER[int(rng.integers(len(FILLER)))])
-        texts.append(". ".join(s.capitalize() for s in sentences) + ".")
+        # Real tickets are messy: sometimes mention a second issue, and
+        # words get dropped (typos/abbreviations the tokenizer misses).
+        if rng.random() < 0.18:
+            other = int(rng.integers(len(CATEGORIES)))
+            if other != cat:
+                t = TEMPLATES[CATEGORIES[other]]
+                sentences.append(_fill(t[int(rng.integers(len(t)))], rng))
+        text = ". ".join(s.capitalize() for s in sentences) + "."
+        words = text.split()
+        words = [w for w in words if rng.random() > 0.05]
+        texts.append(" ".join(words))
         labels.append(cat)
     return texts, np.array(labels)

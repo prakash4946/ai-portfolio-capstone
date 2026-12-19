@@ -2,28 +2,28 @@
   "data": "synthetic support tickets (1200 train / 400 test, 4 categories) and a 12-article synthetic knowledge base",
   "vocabulary_size": 128,
   "component_metrics": {
-    "classification_accuracy": 1.0,
+    "classification_accuracy": 0.975,
     "per_category_accuracy": {
-      "billing": 1.0,
-      "technical": 1.0,
+      "billing": 0.9327,
+      "technical": 0.9894,
       "account": 1.0,
-      "shipping": 1.0
+      "shipping": 0.9815
     },
-    "kb_retrieval_top1_category_match": 0.97,
-    "summary_rouge1_f1_vs_ticket": 0.9068
+    "kb_retrieval_top1_category_match": 0.925,
+    "summary_rouge1_f1_vs_ticket": 0.8898
   },
   "drift_check_shifted_stream": {
-    "category_mix_psi": 0.7253,
+    "category_mix_psi": 0.6547,
     "level": "alert"
   },
   "drift_check_clean_stream": {
-    "category_mix_psi": 0.0119,
+    "category_mix_psi": 0.0123,
     "level": "stable"
   },
   "example_ticket_output": {
     "ticket": "I was charged twice for my subscription this month. My invoice shows a duplicate payment. This is urgent for our team.",
     "predicted_category": "billing",
-    "confidence": 0.9969,
+    "confidence": 0.9983,
     "summary": "I was charged twice for my subscription this month. My invoice shows a duplicate payment.",
     "suggested_articles": [
       {
