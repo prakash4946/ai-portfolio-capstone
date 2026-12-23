@@ -55,5 +55,28 @@ class TestPipeline(unittest.TestCase):
         self.assertGreater(accuracy, 0.9)
 
 
+
+class TestSecurityBounds(unittest.TestCase):
+    def test_category_psi_rejects_huge_and_negative_labels(self):
+        ref = np.array([0, 1, 2, 3])
+        with self.assertRaises(ValueError):
+            category_psi(ref, np.array([0, 10**9]))
+        with self.assertRaises(ValueError):
+            category_psi(np.array([-1, 0]), ref)
+        with self.assertRaises(ValueError):
+            category_psi(ref, np.array([0.0, 1.0]))
+        with self.assertRaises(ValueError):
+            drift_check(ref, np.array([4]))
+
+    def test_oversized_ticket_rejected(self):
+        with self.assertRaises(ValueError):
+            TicketPipeline().process("x" * 20_001)
+
+    def test_search_k_is_clamped(self):
+        kb = KnowledgeBase()
+        self.assertLessEqual(len(kb.search("refund", k=10**9)), 50)
+        self.assertEqual(len(kb.search("refund", k=0)), 1)
+        self.assertEqual(len(kb.search("refund", k=-5)), 1)
+
 if __name__ == "__main__":
     unittest.main()

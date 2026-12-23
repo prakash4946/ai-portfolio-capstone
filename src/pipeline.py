@@ -13,6 +13,35 @@ import numpy as np
 from .data import CATEGORIES, KNOWLEDGE_BASE
 from .text import SoftmaxClassifier, TfidfVectorizer, tokenize
 
+MAX_TICKET_CHARS = 20_000
+MAX_K = 50
+
+
+def _validate_labels(labels, n_categories: int, name: str) -> np.ndarray:
+    """Return labels as int64 after range/type checks.
+
+    Without this, a huge label makes np.bincount allocate an array sized
+    by the label value (memory-exhaustion DoS) and negative/float labels
+    fail obscurely or silently mis-bin.
+    """
+    if isinstance(n_categories, bool) or not isinstance(n_categories, (int, np.integer)) or n_categories <= 0:
+        raise ValueError("n_categories must be a positive integer")
+    arr = np.asarray(labels)
+    if arr.ndim != 1 or arr.size == 0:
+        raise ValueError(f"{name} must be a non-empty 1-D sequence of labels")
+    if arr.dtype == bool or not np.issubdtype(arr.dtype, np.integer):
+        raise ValueError(f"{name} labels must be integers")
+    arr = arr.astype(np.int64, copy=False)
+    if arr.min() < 0 or arr.max() >= n_categories:
+        raise ValueError(f"{name} labels must be in [0, {n_categories})")
+    return arr
+
+
+def _clamp_k(k: int) -> int:
+    if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
+        raise ValueError("k must be an integer")
+    return max(1, min(int(k), MAX_K))
+
 
 def split_sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
@@ -28,6 +57,9 @@ class KnowledgeBase:
         self.doc_matrix = self.vectorizer.fit_transform(docs)
 
     def search(self, query: str, k: int = 3) -> list[dict]:
+        if not isinstance(query, str) or len(query) > MAX_TICKET_CHARS:
+            raise ValueError(f"query must be text of at most {MAX_TICKET_CHARS} characters")
+        k = min(_clamp_k(k), len(self.articles))
         q = self.vectorizer.transform([query])[0]
         scores = self.doc_matrix @ q
         order = np.argsort(-scores)[:k]
@@ -59,8 +91,10 @@ def extractive_summary(text: str, max_sentences: int = 2) -> str:
 def category_psi(reference_labels: np.ndarray, current_labels: np.ndarray,
                  n_categories: int = len(CATEGORIES), eps: float = 1e-4) -> float:
     """Population Stability Index over the predicted-category mix."""
-    ref = np.bincount(reference_labels, minlength=n_categories) / len(reference_labels)
-    cur = np.bincount(current_labels, minlength=n_categories) / len(current_labels)
+    reference = _validate_labels(reference_labels, n_categories, "reference_labels")
+    current = _validate_labels(current_labels, n_categories, "current_labels")
+    ref = np.bincount(reference, minlength=n_categories) / len(reference)
+    cur = np.bincount(current, minlength=n_categories) / len(current)
     ref = np.maximum(ref, eps); cur = np.maximum(cur, eps)
     return float(np.sum((cur - ref) * np.log(cur / ref)))
 
@@ -78,6 +112,7 @@ class TicketPipeline:
         self.kb = KnowledgeBase()
 
     def fit(self, texts: list[str], labels: np.ndarray) -> "TicketPipeline":
+        labels = _validate_labels(labels, len(CATEGORIES), "labels")
         X = self.vectorizer.fit_transform(texts)
         self.classifier = SoftmaxClassifier(X.shape[1], len(CATEGORIES)).fit(X, labels)
         return self
@@ -87,6 +122,8 @@ class TicketPipeline:
 
     def process(self, ticket: str) -> dict:
         """Full product output for one incoming ticket."""
+        if not isinstance(ticket, str) or len(ticket) > MAX_TICKET_CHARS:
+            raise ValueError(f"ticket must be text of at most {MAX_TICKET_CHARS} characters")
         probs = self.classifier.predict_proba(
             self.vectorizer.transform([ticket]))[0]
         cat = int(np.argmax(probs))
